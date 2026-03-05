@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Rutas y Capturas - Academia Millennials</title>
+<style>
+body{
+  font-family:Arial, sans-serif;
+  background:#f2f2f2;
+}
+.container{
+  max-width:800px;
+  margin:40px auto;
+  background:white;
+  padding:25px;
+  border-radius:12px;
+  box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+h1{text-align:center;}
+#subtitle{
+  text-align:center;
+  font-size: 1.1em;
+  color: #555;
+  margin-bottom: 20px;
+}
+#timer{
+  text-align:center;
+  font-size:22px;
+  margin-bottom:15px;
+  font-weight:bold;
+  color:#007bff;
+}
+#questionText {
+  font-size: 1.2em;
+  font-weight: bold;
+  margin: 15px 0;
+  padding: 10px;
+  background: #f8f9fa;
+  border-left: 4px solid #007bff;
+  border-radius: 4px;
+}
+img{
+  width:100%;
+  max-height:350px;
+  object-fit:contain;
+}
+button{
+  padding:10px 18px;
+  margin: 5px;
+  background-color:#007bff;
+  color:white;
+  border:none;
+  border-radius:4px;
+  cursor:pointer;
+}
+button:hover{
+  background-color:#0056b3;
+}
+.hidden{display:none;}
+
+/* Estilos para las respuestas en línea */
+.answers-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 20px 0;
+  flex-wrap: wrap;
+}
+.answer-box {
+  flex: 1;
+  min-width: 100px;
+  text-align: center;
+}
+.answer-box label {
+  display: block;
+  font-weight: bold;
+  margin-bottom: 5px;
+}
+.answer-box input {
+  width: 100%;
+  padding: 8px;
+  box-sizing: border-box;
+  text-align: center;
+  border:1px solid #ccc;
+  border-radius:4px;
+}
+.config-box {
+  border: 1px solid #ccc;
+  padding: 15px;
+  margin: 15px 0;
+  border-radius: 8px;
+  background: #f9f9f9;
+}
+.config-box input {
+  padding: 5px;
+  margin: 0 5px;
+}
+#review{
+  max-height:300px;
+  overflow-y:auto;
+  border:1px solid #ddd;
+  padding:10px;
+  margin-top:15px;
+}
+.stats-box {
+  background: #e8f4f8;
+  border: 1px solid #b8d9e5;
+  border-radius: 8px;
+  padding: 15px;
+  margin: 15px 0;
+  text-align: center;
+}
+.stats-row {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.stat-item {
+  background: white;
+  padding: 10px;
+  border-radius: 6px;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+  min-width: 200px;
+}
+.stat-label {
+  font-weight: bold;
+  color: #555;
+  margin-bottom: 5px;
+}
+.stat-value {
+  font-size: 24px;
+  color: #007bff;
+  font-weight: bold;
+}
+.stat-sub {
+  font-size: 14px;
+  color: #666;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h1>Rutas y Capturas</h1>
+<div id="subtitle">Instrucciones: Resuelve cada problema según se indica. Usa notación algebraica en español.</div>
+
+<!-- ================== INICIO DE SESIÓN ================== -->
+<div id="loginScreen">
+  <h2>Acceso al Quiz</h2>
+  <p>Introduce la contraseña proporcionada por el instructor:</p>
+  <input type="password" id="passwordInput" placeholder="Contraseña" style="padding:8px; width:200px;">
+  <button onclick="login()">Ingresar</button>
+  <div id="loginError" style="color:red; margin-top:10px;"></div>
+
+  <!-- Panel de configuración de contraseñas (visible solo si se introduce la contraseña maestra) -->
+  <div id="configPanel" class="config-box" style="margin-top:30px;">
+    <h3>Configuración de contraseñas</h3>
+    <p>Introduce la contraseña maestra para modificar la lista:</p>
+    <input type="password" id="masterPasswordInput" placeholder="Contraseña maestra" style="padding:5px;">
+    <button onclick="unlockConfig()">Desbloquear</button>
+    <div id="configArea" class="hidden">
+      <p>Contraseñas válidas (separadas por comas, máx 20):</p>
+      <input type="text" id="passwordsList" style="width:100%; padding:5px;" value="abc123, quiz2025, maestro">
+      <button onclick="savePasswords()">Guardar cambios</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================== PANTALLA PRINCIPAL ================== -->
+<div id="startScreen" class="hidden">
+  <p>Bienvenido, <span id="displayStudent"></span></p>
+  <button onclick="startQuiz()">Continuar donde lo dejaste</button>
+  <button onclick="resetProgress()">Reiniciar progreso</button>
+  
+  <!-- Estadísticas de la sesión -->
+  <div id="sessionStats" class="stats-box">
+    <h3>Estadísticas de tu progreso</h3>
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-label">Sesión actual</div>
+        <div class="stat-value" id="currentSessionCount">0</div>
+        <div class="stat-sub">problemas resueltos hoy</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Acumulado total</div>
+        <div class="stat-value" id="totalSessionCount">0</div>
+        <div class="stat-sub">problemas completados</div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-label">Puntaje sesión</div>
+        <div class="stat-value" id="currentSessionScore">0</div>
+        <div class="stat-sub">de <span id="currentSessionPossible">0</span> posibles</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Puntaje total</div>
+        <div class="stat-value" id="totalSessionScore">0</div>
+        <div class="stat-sub">de <span id="totalSessionPossible">0</span> posibles</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================== QUIZ ================== -->
+<div id="quizScreen" class="hidden">
+  <div id="timer">20:00</div>
+  <h3 id="questionNumber"></h3>
+  <img id="questionImage">
+  <div id="questionText"></div>
+  <div id="answersContainer" class="answers-row"></div>
+  <div style="text-align:center;">
+    <button onclick="nextQuestion()">Siguiente</button>
+    <button onclick="saveAndExit()">Guardar y salir</button>
+  </div>
+</div>
+
+<!-- ================== RESULTADOS ================== -->
+<div id="resultScreen" class="hidden">
+  <h2>Resultados</h2>
+  <p id="finalName"></p>
+  <p id="finalScore"></p>
+  <p id="finalDetails"></p>
+  
+  <!-- Estadísticas finales de la sesión -->
+  <div id="finalSessionStats" class="stats-box">
+    <h3>Estadísticas de la sesión</h3>
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-label">Problemas en esta sesión</div>
+        <div class="stat-value" id="finalCurrentCount">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Total acumulado</div>
+        <div class="stat-value" id="finalTotalCount">0</div>
+      </div>
+    </div>
+    <div class="stats-row">
+      <div class="stat-item">
+        <div class="stat-label">Puntaje sesión</div>
+        <div class="stat-value" id="finalCurrentScore">0</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-label">Puntaje total</div>
+        <div class="stat-value" id="finalTotalScore">0</div>
+      </div>
+    </div>
+  </div>
+  
+  <button onclick="copyResultsToClipboard()">Copiar resultados al portapapeles</button>
+  <button onclick="sendByEmail()">Enviar por correo</button>
+  <button onclick="goHome()">Volver al inicio</button>
+  <div id="review"></div>
+</div>
+
+</div>
+
+<script>
+/****************************************************/
+/* CONFIGURACIÓN INICIAL (EDITABLE)                 */
+/****************************************************/
+const TIMER_ENABLED = false;
+const QUIZ_TIME = 1200; // no usado si TIMER_ENABLED = false
+
+// Lista de contraseñas válidas (se puede modificar desde el panel)
+let validPasswords = ["abc123", "quiz2025", "maestro"]; // por defecto
+
+// Contraseña maestra para cambiar la lista (fija por seguridad)
+const MASTER_PASSWORD = "admin2025";
+
+// Número máximo de respuestas por pregunta (siempre 3 para estos problemas)
+const MAX_ANSWERS = 3;
+
+// Textos placeholder genéricos
+const PLACEHOLDER_TEXTS = {
+  R1: "Ej: g1",
+  R2: "Ej: e5",
+  R3: "Ej: d4"
+};
+
+// ================== PREGUNTAS (TODAS CON 3 RESPUESTAS MÁXIMO) ==================
+const questions = [
+  { image: "img/p1.png",  question: "Encuentre la ruta segura para que la torre llegue a la casilla e5 en 3 movimientos. (Solo la torre mueve)", answers: ["c7","e7","e5"] },
+  { image: "img/p2.png",  question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["g1","h2","e5"] },
+  { image: "img/p3.png",  question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["b7","b3","c3"] },
+  { image: "img/p4.png",  question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["b1","d1",""] },
+  { image: "img/p5.png",  question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["g4","f6","e8"] },
+  { image: "img/p6.png",  question: "Mueven blancas. Atrape el caballo negro en un movimiento", answers: ["Td4","",""] },
+  { image: "img/p7.png",  question: "Mueven las blancas. Atrape el alfil negro en un movimiento", answers: ["Cc4","",""] },
+  { image: "img/p8.png",  question: "Encuentre la ruta segura para que la torre llegue a la casilla a6 en 3 movimientos. (Solo la torre mueve)", answers: ["h3","a3","a6"] },
+  { image: "img/p9.png",  question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["g6","h7","g8"] },
+  { image: "img/p10.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo la torre mueve)", answers: ["c8","c7","g7"] },
+  { image: "img/p11.png", question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["g6","e8",""] },
+  { image: "img/p12.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["f4","e6","c7"] },
+  { image: "img/p13.png", question: "Mueven blancas. Atrape el caballo negro en un movimiento", answers: ["De5","",""] },
+  { image: "img/p14.png", question: "Mueven las negras. Atrape el alfil blanco en un movimiento.", answers: ["c5","",""] },
+  { image: "img/p15.png", question: "Encuentre la ruta segura para que la torre blanca llegue a la casilla c4 en 3 movimientos. (Solo la torre mueve)", answers: ["d1","c1","c4"] },
+  { image: "img/p16.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["g5","c1","b2"] },
+  { image: "img/p17.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo la torre mueve)", answers: ["a3","g3","g5"] },
+  { image: "img/p18.png", question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["h2","b2",""] },
+  { image: "img/p19.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["g5","h3","g1"] },
+  { image: "img/p20.png", question: "Mueven las negras. Atrape el caballo blanco en un movimiento.", answers: ["Ab7","",""] },
+  { image: "img/p21.png", question: "Mueven las negras. Atrape el alfil blanco en un movimiento.", answers: ["f5","",""] },
+  { image: "img/p22.png", question: "Encuentre la ruta segura para que la torre blanca llegue a la casilla h7 en 3 movimientos. (Solo la torre mueve)", answers: ["a3","h3","h7"] },
+  { image: "img/p23.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["a4","d1","f3"] },
+  { image: "img/p24.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo la torre mueve)", answers: ["h6","h8","e8"] },
+  { image: "img/p25.png", question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["h3","a3",""] },
+  { image: "img/p26.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["b1","a3","c2"] },
+  { image: "img/p27.png", question: "Mueven las blancas. Atrape el caballo negro en un movimiento", answers: ["c3","",""] },
+  { image: "img/p28.png", question: "Mueven las blancas. Atrape el alfil negro en un movimiento", answers: ["Cc3","",""] },
+  { image: "img/p29.png", question: "Encuentre la ruta segura para que la dama blanca llegue a la casilla g8 en 3 movimientos. (Solo la dama mueve)", answers: ["a1","a2","g8"] },
+  { image: "img/p30.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["d6","b8","a7"] },
+  { image: "img/p31.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo la torre mueve)", answers: ["f1","f7","b7"] },
+  { image: "img/p32.png", question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["e7","e2",""] },
+  { image: "img/p33.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["f4","h5","f6"] },
+  { image: "img/p34.png", question: "Mueven las negras. Atrape la torre blanca en un movimiento.", answers: ["Ad4","",""] },
+  { image: "img/p35.png", question: "Mueven las negras. Atrape el caballo blanco en un movimiento.", answers: ["Dc3","",""] },
+  { image: "img/p36.png", question: "Encuentre la ruta segura para que la dama blanca llegue a la casilla b8 en 3 movimientos. (Solo la dama mueve)", answers: ["c5","f8","b8"] },
+  { image: "img/p37.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["g2","b7","c8"] },
+  { image: "img/p38.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo la torre mueve)", answers: ["b4","b3","h3"] },
+  { image: "img/p39.png", question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["f8","a3",""] },
+  { image: "img/p40.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["a2","c1","b3"] },
+  { image: "img/p41.png", question: "Mueven las negras. Atrape la torre blanca en un movimiento.", answers: ["Ae1","",""] },
+  { image: "img/p42.png", question: "Mueven las negras. Atrape la torre blanca en un movimiento.", answers: ["Ah3","",""] },
+  { image: "img/p43.png", question: "Encuentre la ruta segura para que la Torre blanca llegue a la casilla g8 en 3 movimientos. (Solo la torre mueve)", answers: ["d1","g1","g8"] },
+  { image: "img/p44.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["e6","a2","b1"] },
+  { image: "img/p45.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo la torre mueve)", answers: ["g5","g8","e8"] },
+  { image: "img/p46.png", question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["h1","a8",""] },
+  { image: "img/p47.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["d2","e4","f6"] },
+  { image: "img/p48.png", question: "Mueven las negras. Atrape la torre blanca en un movimiento", answers: ["Cg4","",""] },
+  { image: "img/p49.png", question: "Mueven las negras. Atrape el alfil blanco en un movimiento.", answers: ["Ch3","",""] },
+  { image: "img/p50.png", question: "Encuentre la ruta segura para que la Torre blanca llegue a la casilla h7 en 3 movimientos. (Solo la torre mueve)", answers: ["b6","h6","h7"] },
+  { image: "img/p51.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["d5","b3","a4"] },
+  { image: "img/p52.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["g7","g8","c8"] },
+  { image: "img/p53.png", question: "Encuentre la ruta segura para que la dama blanca dé jaque en 2 movimientos (solo la dama mueve)", answers: ["d6","d1",""] },
+  { image: "img/p54.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["b1","c3","a4"] },
+  { image: "img/p55.png", question: "Mueven las negras. Atrape la torre blanca en un movimiento.", answers: ["Cf6","",""] },
+  { image: "img/p56.png", question: "Mueven las negras. Atrape la torre blanca en un movimiento.", answers: ["e5","",""] },
+  { image: "img/p57.png", question: "Mueven las negras. Atrape el caballo blanco en un movimiento.", answers: ["d1C","",""] },
+  { image: "img/p58.png", question: "Encuentre la ruta segura para que la dama blanca llegue a la casilla e5 en 3 movimientos. (Solo la dama mueve)", answers: ["g1","g7","e5"] },
+  { image: "img/p59.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["d2","h6","f8"] },
+  { image: "img/p60.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["c2","c8","b8"] },
+  { image: "img/p61.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["g6","e7","c6"] },
+  { image: "img/p62.png", question: "Mueven las negras. Atrape el alfil blanco en un movimiento.", answers: ["a4","",""] },
+  { image: "img/p63.png", question: "Mueven las blancas. Atrape la torre negra en un movimiento.", answers: ["Da8","",""] },
+  { image: "img/p64.png", question: "Encuentre la ruta segura para que el alfil blanco llegue a la casilla b1 en 3 movimientos. (Solo el alfil mueve)", answers: ["f7","a2","b1"] },
+  { image: "img/p65.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["e7","a3","c1"] },
+  { image: "img/p66.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["h5","f5","f8"] },
+  { image: "img/p67.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["g1","f3","d4"] },
+  { image: "img/p68.png", question: "Mueven las blancas. Atrape la dama negra en un movimiento.", answers: ["Cc6","",""] },
+  { image: "img/p69.png", question: "Mueven las negras. Atrape la torre blanca en un movimiento.", answers: ["Cf6","",""] },
+  { image: "img/p70.png", question: "Encuentre la ruta segura para que el alfil blanco llegue a la casilla b2 en 3 movimientos. (Solo el alfil mueve)", answers: ["g3","e5","b2"] },
+  { image: "img/p71.png", question: "Encuentre la ruta segura para que el alfil blanco dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["d7","a4","d1"] },
+  { image: "img/p72.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["h1","h8","e8"] },
+  { image: "img/p73.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["b7","c5","e4"] },
+  { image: "img/p74.png", question: "Mueven las blancas. Atrape la dama negra en un movimiento.", answers: ["Ah4","",""] },
+  { image: "img/p75.png", question: "Encuentre la ruta segura para que la torre blanca dé jaque en 3 movimientos (solo el alfil mueve)", answers: ["d7","g7","g4"] },
+  { image: "img/p76.png", question: "Encuentra la ruta segura para que el caballo blanco dé jaque en 3 movimientos (solo el caballo mueve)", answers: ["c7","b5","d6"] },
+  { image: "img/p77.png", question: "Mueven las negras. Atrape la dama blanca en un movimiento.", answers: ["f1D","",""] }
+];
+/****************************************************/
+
+// Variables globales
+let currentQuestion = 0;
+let answers = []; // Guarda las respuestas del alumno como arrays
+let studentId = ""; // se usará como identificador en localStorage
+let loggedIn = false;
+let time = QUIZ_TIME;
+let timer;
+let sessionStartIndex = 0; // Índice desde donde empezó la sesión actual
+let sessionStats = {
+  sessionCompleted: 0,    // Problemas completados en esta sesión
+  sessionScore: 0,        // Puntaje en esta sesión
+  sessionPossible: 0,     // Puntos posibles en esta sesión
+  totalCompleted: 0,      // Total acumulado de problemas completados
+  totalScore: 0,          // Puntaje total acumulado
+  totalPossible: 0        // Puntos totales posibles acumulados
+};
+
+// Normalización de strings
+function normalize(t) {
+  return t ? t.toLowerCase().trim().replace(/\s+/g, '') : "";
+}
+
+// ================== FUNCIONES DE PERSISTENCIA ==================
+function saveProgress() {
+  if (!studentId) return;
+  let progress = {
+    currentQuestion: currentQuestion,
+    answers: answers,
+    sessionStartIndex: sessionStartIndex,
+    sessionStats: sessionStats
+  };
+  localStorage.setItem('quizProgress_' + studentId, JSON.stringify(progress));
+}
+
+function loadProgress() {
+  if (!studentId) return false;
+  let saved = localStorage.getItem('quizProgress_' + studentId);
+  if (saved) {
+    try {
+      let p = JSON.parse(saved);
+      currentQuestion = p.currentQuestion || 0;
+      answers = p.answers || [];
+      sessionStartIndex = p.sessionStartIndex || currentQuestion;
+      sessionStats = p.sessionStats || {
+        sessionCompleted: 0,
+        sessionScore: 0,
+        sessionPossible: 0,
+        totalCompleted: 0,
+        totalScore: 0,
+        totalPossible: 0
+      };
+      return true;
+    } catch(e) {}
+  }
+  // Si no hay progreso, inicializar arrays y estadísticas
+  answers = [];
+  currentQuestion = 0;
+  sessionStartIndex = 0;
+  sessionStats = {
+    sessionCompleted: 0,
+    sessionScore: 0,
+    sessionPossible: 0,
+    totalCompleted: 0,
+    totalScore: 0,
+    totalPossible: 0
+  };
+  return false;
+}
+
+function resetProgress() {
+  if (!studentId) return;
+  localStorage.removeItem('quizProgress_' + studentId);
+  answers = [];
+  currentQuestion = 0;
+  sessionStartIndex = 0;
+  sessionStats = {
+    sessionCompleted: 0,
+    sessionScore: 0,
+    sessionPossible: 0,
+    totalCompleted: 0,
+    totalScore: 0,
+    totalPossible: 0
+  };
+  updateStatsDisplay();
+  alert('Progreso reiniciado. Comenzarás desde el primer problema.');
+}
+
+// ================== FUNCIONES DE ESTADÍSTICAS ==================
+function calculateStats() {
+  // Calcular estadísticas basadas en las respuestas guardadas
+  let totalScore = 0;
+  let totalPossible = 0;
+  let sessionScore = 0;
+  let sessionPossible = 0;
+  
+  // Calcular para todos los problemas respondidos hasta currentQuestion
+  for (let i = 0; i < currentQuestion; i++) {
+    let q = questions[i];
+    let studentAnswers = answers[i] || [];
+    let correctAnswers = q.answers.filter(a => a && a.trim() !== '');
+    
+    // Calcular puntos posibles para este problema
+    let possiblePoints = correctAnswers.length;
+    totalPossible += possiblePoints;
+    
+    // Calcular puntos obtenidos
+    let normalizedCorrect = correctAnswers.map(a => normalize(a));
+    let studentNonEmpty = studentAnswers.filter(a => a && a.trim() !== '');
+    let normalizedStudent = studentNonEmpty.map(a => normalize(a));
+    let used = [];
+    normalizedCorrect.forEach(correct => {
+      for (let j = 0; j < normalizedStudent.length; j++) {
+        if (!used.includes(j) && normalizedStudent[j] === correct) {
+          totalScore++;
+          used.push(j);
+          break;
+        }
+      }
+    });
+    
+    // Si el problema está en la sesión actual, también contar para estadísticas de sesión
+    if (i >= sessionStartIndex) {
+      sessionPossible += possiblePoints;
+      let sessionUsed = [];
+      normalizedCorrect.forEach(correct => {
+        for (let j = 0; j < normalizedStudent.length; j++) {
+          if (!sessionUsed.includes(j) && normalizedStudent[j] === correct) {
+            sessionScore++;
+            sessionUsed.push(j);
+            break;
+          }
+        }
+      });
+    }
+  }
+  
+  sessionStats = {
+    sessionCompleted: currentQuestion - sessionStartIndex,
+    sessionScore: sessionScore,
+    sessionPossible: sessionPossible,
+    totalCompleted: currentQuestion,
+    totalScore: totalScore,
+    totalPossible: totalPossible
+  };
+}
+
+function updateStatsDisplay() {
+  calculateStats();
+  
+  document.getElementById('currentSessionCount').innerText = sessionStats.sessionCompleted;
+  document.getElementById('totalSessionCount').innerText = sessionStats.totalCompleted;
+  document.getElementById('currentSessionScore').innerText = sessionStats.sessionScore;
+  document.getElementById('currentSessionPossible').innerText = sessionStats.sessionPossible;
+  document.getElementById('totalSessionScore').innerText = sessionStats.totalScore;
+  document.getElementById('totalSessionPossible').innerText = sessionStats.totalPossible;
+}
+
+// ================== LOGIN ==================
+function login() {
+  let pwd = document.getElementById('passwordInput').value.trim();
+  if (validPasswords.includes(pwd)) {
+    studentId = pwd; // usamos la contraseña como identificador
+    loggedIn = true;
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('startScreen').classList.remove('hidden');
+    document.getElementById('displayStudent').innerText = 'Estudiante';
+    loadProgress(); // recuperar progreso si existe
+    updateStatsDisplay();
+  } else {
+    document.getElementById('loginError').innerText = 'Contraseña incorrecta';
+  }
+}
+
+// ================== CONFIGURACIÓN DE CONTRASEÑAS ==================
+function unlockConfig() {
+  let master = document.getElementById('masterPasswordInput').value;
+  if (master === MASTER_PASSWORD) {
+    document.getElementById('configArea').classList.remove('hidden');
+    document.getElementById('passwordsList').value = validPasswords.join(', ');
+  } else {
+    alert('Contraseña maestra incorrecta');
+  }
+}
+
+function savePasswords() {
+  let listStr = document.getElementById('passwordsList').value;
+  let arr = listStr.split(',').map(s => s.trim()).filter(s => s.length > 0);
+  if (arr.length > 20) {
+    alert('No pueden haber más de 20 contraseñas. Se truncará a 20.');
+    arr = arr.slice(0, 20);
+  }
+  validPasswords = arr;
+  alert('Lista de contraseñas actualizada');
+}
+
+// ================== QUIZ ==================
+function startQuiz() {
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.remove('hidden');
+  if (TIMER_ENABLED) {
+    startTimer();
+  } else {
+    document.getElementById('timer').innerText = 'Sin límite de tiempo';
+  }
+  loadQuestion();
+}
+
+function startTimer() {
+  timer = setInterval(() => {
+    time--;
+    let m = Math.floor(time / 60);
+    let s = time % 60;
+    document.getElementById('timer').innerText = `${m}:${s.toString().padStart(2,'0')}`;
+    if (time <= 0) finishQuiz();
+  }, 1000);
+}
+
+function loadQuestion() {
+  // Verificar si ya terminó
+  if (currentQuestion >= questions.length) {
+    finishQuiz();
+    return;
+  }
+  
+  let q = questions[currentQuestion];
+  document.getElementById('questionNumber').innerText = `Problema ${currentQuestion+1} de ${questions.length}`;
+  document.getElementById('questionImage').src = q.image;
+  document.getElementById('questionText').innerText = q.question;
+
+  let container = document.getElementById('answersContainer');
+  container.innerHTML = '';
+  
+  // Crear los campos de respuesta
+  for (let i = 0; i < MAX_ANSWERS; i++) {
+    let boxNumber = i+1;
+    let fieldDiv = document.createElement('div');
+    fieldDiv.className = 'answer-box';
+    let placeholderText = PLACEHOLDER_TEXTS[`R${boxNumber}`] || 'Ej: g1';
+    fieldDiv.innerHTML = `
+      <label for="ans-${boxNumber}">R${boxNumber}</label>
+      <input type="text" id="ans-${boxNumber}" placeholder="${placeholderText}">
+    `;
+    container.appendChild(fieldDiv);
+  }
+  
+  // Si ya hay respuestas guardadas para esta pregunta, mostrarlas
+  if (answers[currentQuestion]) {
+    for (let i = 0; i < MAX_ANSWERS; i++) {
+      let inp = document.getElementById(`ans-${i+1}`);
+      if (inp && answers[currentQuestion][i]) {
+        inp.value = answers[currentQuestion][i];
+      }
+    }
+  }
+}
+
+function nextQuestion() {
+  // Guardar respuestas actuales
+  let studentAnswersForCurrent = [];
+  for (let i = 1; i <= MAX_ANSWERS; i++) {
+    let input = document.getElementById(`ans-${i}`);
+    studentAnswersForCurrent.push(input ? input.value : "");
+  }
+  answers[currentQuestion] = studentAnswersForCurrent;
+  
+  // Actualizar estadísticas después de guardar la respuesta
+  calculateStats();
+  
+  currentQuestion++;
+  saveProgress();
+  
+  if (currentQuestion >= questions.length) {
+    finishQuiz();
+  } else {
+    loadQuestion();
+  }
+}
+
+function saveAndExit() {
+  // Guardar respuestas actuales si estamos en una pregunta
+  if (currentQuestion < questions.length) {
+    let studentAnswersForCurrent = [];
+    for (let i = 1; i <= MAX_ANSWERS; i++) {
+      let input = document.getElementById(`ans-${i}`);
+      studentAnswersForCurrent.push(input ? input.value : "");
+    }
+    answers[currentQuestion] = studentAnswersForCurrent;
+    calculateStats();
+  }
+  saveProgress();
+  
+  // Mostrar estadísticas antes de salir
+  let statsMsg = `Estadísticas de la sesión:\n` +
+                 `Problemas resueltos en esta sesión: ${sessionStats.sessionCompleted}\n` +
+                 `Puntaje en esta sesión: ${sessionStats.sessionScore} / ${sessionStats.sessionPossible}\n` +
+                 `Total acumulado: ${sessionStats.totalCompleted} problemas\n` +
+                 `Puntaje total: ${sessionStats.totalScore} / ${sessionStats.totalPossible}`;
+  
+  alert('Progreso guardado. Puedes cerrar la página.\n\n' + statsMsg);
+  goHome();
+}
+
+function finishQuiz() {
+  if (TIMER_ENABLED && timer) clearInterval(timer);
+  
+  // Calcular estadísticas finales
+  calculateStats();
+  
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('resultScreen').classList.remove('hidden');
+  document.getElementById('finalName').innerText = 'Estudiante: ' + studentId;
+  document.getElementById('finalScore').innerText = `Puntaje total: ${sessionStats.totalScore} / ${sessionStats.totalPossible}`;
+  document.getElementById('finalDetails').innerText = `Total de problemas completados: ${sessionStats.totalCompleted} de ${questions.length}`;
+  
+  // Mostrar estadísticas de sesión en resultados
+  document.getElementById('finalCurrentCount').innerText = sessionStats.sessionCompleted;
+  document.getElementById('finalTotalCount').innerText = sessionStats.totalCompleted;
+  document.getElementById('finalCurrentScore').innerText = `${sessionStats.sessionScore} / ${sessionStats.sessionPossible}`;
+  document.getElementById('finalTotalScore').innerText = `${sessionStats.totalScore} / ${sessionStats.totalPossible}`;
+
+  // Reporte detallado
+  let review = document.getElementById('review');
+  review.innerHTML = '<h3>Detalle por problema</h3>';
+  for (let i=0; i<questions.length; i++) {
+    let q = questions[i];
+    let studentAnswers = answers[i] || [];
+    let correctAnswers = q.answers.filter(a => a && a.trim()!=='');
+    review.innerHTML += `<p><b>Problema ${i+1}</b> - ${q.question}<br>`;
+    for (let j=0; j<MAX_ANSWERS; j++) {
+      let stu = studentAnswers[j] || '(vacío)';
+      let corr = (j < correctAnswers.length && correctAnswers[j]) ? correctAnswers[j] : '(ninguna)';
+      review.innerHTML += `R${j+1}: ${stu} (correcta: ${corr})<br>`;
+    }
+    review.innerHTML += '</p>';
+  }
+  
+  // Borrar progreso al terminar
+  localStorage.removeItem('quizProgress_' + studentId);
+}
+
+// ================== RESULTADOS: correo opcional y copia ==================
+function copyResultsToClipboard() {
+  let txt = document.getElementById('finalName').innerText + '\n' +
+            document.getElementById('finalScore').innerText + '\n' +
+            document.getElementById('finalDetails').innerText + '\n\n' +
+            `Estadísticas de esta sesión:\n` +
+            `Problemas en esta sesión: ${sessionStats.sessionCompleted}\n` +
+            `Puntaje sesión: ${sessionStats.sessionScore} / ${sessionStats.sessionPossible}\n` +
+            `Total acumulado: ${sessionStats.totalCompleted} problemas\n` +
+            `Puntaje total: ${sessionStats.totalScore} / ${sessionStats.totalPossible}\n\n` +
+            document.getElementById('review').innerText;
+  navigator.clipboard.writeText(txt).then(() => alert('Resultados copiados al portapapeles'));
+}
+
+function sendByEmail() {
+  let subject = "Resultados Quiz - Rutas y Capturas";
+  let body = document.getElementById('finalName').innerText + '\n' +
+             document.getElementById('finalScore').innerText + '\n' +
+             document.getElementById('finalDetails').innerText + '\n\n' +
+             `Estadísticas de esta sesión:\n` +
+             `Problemas en esta sesión: ${sessionStats.sessionCompleted}\n` +
+             `Puntaje sesión: ${sessionStats.sessionScore} / ${sessionStats.sessionPossible}\n` +
+             `Total acumulado: ${sessionStats.totalCompleted} problemas\n` +
+             `Puntaje total: ${sessionStats.totalScore} / ${sessionStats.totalPossible}\n\n` +
+             document.getElementById('review').innerText;
+  window.location.href = `mailto:quizacademiamillennials@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function goHome() {
+  // Limpiar y volver al login
+  document.getElementById('resultScreen').classList.add('hidden');
+  document.getElementById('quizScreen').classList.add('hidden');
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('passwordInput').value = '';
+  document.getElementById('masterPasswordInput').value = '';
+  document.getElementById('configArea').classList.add('hidden');
+  studentId = "";
+}
+</script>
+</body>
+</html>
